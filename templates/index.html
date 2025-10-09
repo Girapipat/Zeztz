@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <title>📷 Photometer Analyzer</title>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Prompt', sans-serif;
+      background: linear-gradient(135deg, #e0f7fa, #e3f2fd);
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+    }
+    .container {
+      background: #fff;
+      margin-top: 40px;
+      padding: 30px;
+      border-radius: 16px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+      width: 420px;
+      text-align: center;
+    }
+    h1 {
+      margin-bottom: 20px;
+      color: #0d47a1;
+    }
+    .upload-label {
+      font-weight: 600;
+      margin-top: 15px;
+      color: #1565c0;
+      display: block;
+    }
+    .upload-box {
+      border: 2px dashed #90caf9;
+      border-radius: 12px;
+      padding: 15px;
+      margin: 8px 0 15px 0;
+      background: #f9fbff;
+      transition: 0.3s;
+      cursor: pointer;
+    }
+    .upload-box:hover {
+      border-color: #42a5f5;
+      background: #eef6ff;
+    }
+    input[type="file"] {
+      display: none;
+    }
+    .preview {
+      max-width: 100%;
+      margin-top: 8px;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      display: none;
+    }
+    button {
+      background: #1976d2;
+      color: white;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 16px;
+      margin-top: 15px;
+      transition: 0.3s;
+      width: 100%;
+    }
+    button:hover {
+      background: #0d47a1;
+    }
+    #result {
+      margin-top: 20px;
+      padding: 20px;
+      border-radius: 12px;
+      background: #e3f2fd;
+      font-size: 18px;
+      color: #0d47a1;
+      font-weight: 600;
+      box-shadow: inset 0 2px 6px rgba(0,0,0,0.1);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📷 Photometer Analyzer</h1>
+    
+    <label class="upload-label">ภาพพื้นหลัง (I₀)</label>
+    <label class="upload-box" for="refFile">เลือกภาพพื้นหลัง</label>
+    <input type="file" id="refFile" accept="image/*">
+    <img id="refPreview" class="preview">
+
+    <label class="upload-label">ภาพสารตัวอย่าง (Sample)</label>
+    <label class="upload-box" for="sampleFile">เลือกภาพสารตัวอย่าง</label>
+    <input type="file" id="sampleFile" accept="image/*">
+    <img id="samplePreview" class="preview">
+
+    <button id="analyzeBtn">🔎 วิเคราะห์</button>
+    <div id="result">ผลลัพธ์: -</div>
+  </div>
+
+  <script>
+    function showPreview(input, previewId) {
+      const file = input.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = e => {
+          const img = document.getElementById(previewId);
+          img.src = e.target.result;
+          img.style.display = "block";
+        };
+        reader.readAsDataURL(file);
+      }
+    }
+
+    document.getElementById("refFile").addEventListener("change", function() {
+      showPreview(this, "refPreview");
+    });
+    document.getElementById("sampleFile").addEventListener("change", function() {
+      showPreview(this, "samplePreview");
+    });
+
+    document.getElementById("analyzeBtn").addEventListener("click", async () => {
+      const ref = document.getElementById("refFile").files[0];
+      const sample = document.getElementById("sampleFile").files[0];
+      if (!ref || !sample) return alert("กรุณาเลือกภาพทั้งพื้นหลังและตัวอย่าง");
+
+      let formData = new FormData();
+      formData.append("ref", ref);
+      formData.append("sample", sample);
+
+      let res = await fetch("/analyze", { method: "POST", body: formData });
+      let data = await res.json();
+
+      if (data.error) {
+        document.getElementById("result").innerText = "❌ " + data.error;
+      } else {
+        document.getElementById("result").innerText = 
+          `💡 ความเข้มข้น (c): ${data.concentration.toFixed(2)} ${data.unit}`;
+      }
+    });
+  </script>
+</body>
+</html>
